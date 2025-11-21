@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control de Glucosa Pro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-color: #E0E5EC;
+      --primary-color: #4A90E2;
+      --danger-color-soft: #e57373;
+      --text-color: #555;
+      --text-light: #888;
+      --success-color: #50C878;
+      --warning-color: #F5A623;
+      --danger-color: #D0021B;
+      --neumorphic-shadow-light: inset -6px -6px 12px #ffffff, inset 6px 6px 12px #c1c9d2;
+      --neumorphic-shadow-dark: -6px -6px 12px #ffffff, 6px 6px 12px #c1c9d2;
+
+      /* --- MODIFICADO: Colores INTENSOS para el fondo del gráfico --- */
+      --chart-bg-green: rgba(0, 128, 0, 0.25); /* Verde Intenso */
+      --chart-bg-yellow: rgba(255, 165, 0, 0.25); /* Naranja/Ámbar Intenso */
+      --chart-bg-red: rgba(255, 0, 0, 0.25); /* Rojo Intenso */
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Poppins', sans-serif; background-color: var(--bg-color); color: var(--text-color); display: flex; justify-content: center; padding: 16px; min-height: 100vh; }
+    .container { max-width: 400px; width: 100%; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 32px; position: relative; }
+    header h1 { font-size: 1.6rem; font-weight: 700; color: var(--primary-color); }
+    header p { font-size: 1rem; color: var(--text-light); }
+    .card { background: var(--bg-color); border-radius: 20px; padding: 24px; margin-bottom: 24px; box-shadow: var(--neumorphic-shadow-dark); }
+    .input-section { display: flex; gap: 16px; align-items: center; }
+    input[type="number"], input[type="date"] { flex-grow: 1; border: none; outline: none; background: var(--bg-color); padding: 16px; font-size: 1rem; font-weight: 600; border-radius: 15px; box-shadow: var(--neumorphic-shadow-light); color: var(--text-color); transition: box-shadow 0.3s ease; -webkit-appearance: none; }
+    input[type="number"] { font-size: 1.2rem; }
+    input[type="number"]::placeholder { color: #B0B8C4; font-weight: 400; }
+    .btn { border: none; cursor: pointer; background: var(--bg-color); transition: all 0.2s ease-in-out; display: flex; align-items: center; justify-content: center; box-shadow: var(--neumorphic-shadow-dark); }
+    .btn:active { box-shadow: var(--neumorphic-shadow-light); transform: scale(0.95); }
+    .action-btn { width: 60px; height: 60px; border-radius: 50%; }
+    .action-btn svg { width: 24px; height: 24px; fill: var(--primary-color); }
+    .text-btn { width: 100%; padding: 12px; font-size: 0.9rem; font-weight: 600; border-radius: 15px; }
+    .filter-btn { color: white; background-color: var(--primary-color); }
+    .reset-btn { color: var(--text-light); margin-top: 10px; }
+    .export-btn, .description-btn, .delete-btn, .stats-btn, .import-btn { margin-top: 16px; color: var(--primary-color); } /* --- MODIFICADO --- */
+    .delete-btn { color: var(--danger-color); }
+    .status { padding: 14px; border-radius: 10px; margin-top: 20px; text-align: center; font-weight: 600; font-size: 0.9rem; display: none; border: 1px solid; }
+    .status.green { background-color: #E6F6E9; color: #3C763D; border-color: #D6E9C6; display: block; }
+    .status.yellow { background-color: #FFF6E6; color: #8A6D3B; border-color: #FAEBCC; display: block; }
+    .status.red { background-color: #FBEAEB; color: #A94442; border-color: #EBCCD1; display: block; }
+    .history-item { display: flex; justify-content: space-between; align-items: center; padding: 16px 8px; border-bottom: 1px solid #d1d9e6; }
+    .history-item:last-child { border-bottom: none; }
+    .history-date { font-size: 0.8rem; color: var(--text-light); }
+    .history-values { text-align: right; }
+    .history-value-mgdl { font-weight: 700; font-size: 1.1rem; }
+    .history-value-mmol { font-size: 0.85rem; color: var(--text-light); font-weight: 600; }
+    .green { color: var(--success-color); }
+    .yellow { color: var(--warning-color); }
+    .red { color: var(--danger-color); }
+    .chart-container { height: 200px; margin-top: 16px; }
+    .filter-controls { display: flex; flex-direction: column; gap: 16px; }
+    .date-inputs { display: flex; gap: 16px; }
+    .help-btn { position: absolute; top: 0; right: 0; width: 40px; height: 40px; border-radius: 50%; font-size: 1.2rem; font-weight: 700; color: var(--primary-color); }
+    .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.4); justify-content: center; align-items: center; padding: 16px; animation: fadeIn 0.3s; }
+    .modal-content { background-color: var(--bg-color); padding: 30px; border-radius: 20px; box-shadow: var(--neumorphic-shadow-dark); max-width: 500px; width: 100%; position: relative; max-height: 80vh; overflow-y: auto; }
+    .close-btn { color: var(--text-light); position: absolute; top: 15px; right: 20px; font-size: 28px; font-weight: bold; cursor: pointer; }
+    .modal-content h2 { color: var(--primary-color); margin-top: 0; text-align: center; margin-bottom: 20px; }
+    .modal-content h3 { color: var(--text-color); margin-top: 20px; margin-bottom: 10px; border-bottom: 1px solid #d1d9e6; padding-bottom: 5px; }
+    .modal-content p, .modal-content li { font-size: 0.95rem; line-height: 1.6; color: var(--text-color); margin-bottom: 10px; }
+    .modal-content ul { list-style-position: inside; padding-left: 10px; }
+    @keyframes fadeIn { from {opacity: 0;} to {opacity: 1;} }
+
+    .stat-item {
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid #d1d9e6;
+    }
+    .stat-item:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+    }
+    .stat-item h3 {
+      color: var(--text-color);
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .stat-item p {
+      font-size: 1.1rem;
+      margin-bottom: 0;
+    }
+    .stat-item .history-value-mgdl {
+      font-size: 1.5rem; /* Hacer el porcentaje más grande */
+      margin-right: 8px;
+    }
+
+    /* --- NUEVO ESTILO PARA BOTÓN DE IMPORTAR --- */
+    .import-btn {
+        background: var(--bg-color);
+        color: var(--success-color); /* Color verde para diferenciarlo */
+        font-weight: 600;
+    }
+    /* Ocultamos el input de archivo real */
+    #csv-file-input {
+        display: none;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Control de Glucosa Pro</h1>
+      <p>Tu registro diario de bienestar</p>
+      <button id="help-btn" class="btn help-btn" aria-label="Ayuda">?</button>
+    </header>
+
+    <div class="card">
+        <div class="input-section">
+            <input type="number" id="glucose" min="0" placeholder="120" required />
+            <button id="save-btn" class="btn action-btn" aria-label="Guardar Lectura">
+                <svg viewBox="0 0 24 24" style="fill: var(--primary-color); width: 24px; height: 24px;"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></svg>
+            </button>
+        </div>
+        <div id="status-message" class="status"></div>
+    </div>
+    
+    <div class="card">
+      <div class="filter-controls">
+          <div class="date-inputs">
+              <input type="date" id="date-from" aria-label="Fecha de inicio">
+              <input type="date" id="date-to" aria-label="Fecha de fin">
+          </div>
+          <button id="filter-btn" class="btn text-btn filter-btn">Mostrar Rango</button>
+          <button id="reset-btn" class="btn text-btn reset-btn">Limpiar Filtro</button>
+      </div>
+    </div>
+
+    <button id="undo-btn" class="btn text-btn delete-btn">Borrar Último Registro</button>
+    
+    <div class="card">
+        <div class="chart-container"><canvas id="glucoseChart"></canvas></div>
+    </div>
+    
+    <div class="card">
+        <div id="history" class="history"></div>
+    </div>
+    
+    <input type="file" id="csv-file-input" accept=".csv, text/csv">
+    <label for="csv-file-input" id="import-btn" class="btn text-btn import-btn">
+      Importar (CSV)
+    </label>
+    <button id="export-btn" class="btn text-btn export-btn">Exportar Historial (CSV)</button>
+    <button id="description-btn" class="btn text-btn description-btn">Descripción</button>
+    <button id="stats-btn" class="btn text-btn stats-btn">Ver Estadísticas</button>
+
+  </div>
+
+  <div id="help-modal" class="modal">
+    <div class="modal-content">
+      <span id="close-help-btn" class="close-btn">&times;</span>
+      <h2>Guía de Uso</h2>
+      <ul>
+        <li><strong>Registrar Lectura:</strong> Escribe tu nivel de glucosa y presiona el botón azul para guardar.</li>
+        <li><strong>Borrar Último Registro:</strong> Si te equivocaste, presiona el botón rojo "Borrar Último Registro".</li>
+        <li><strong>Ver un Período Específico:</strong> Usa los calendarios para elegir un inicio y fin, y presiona "Mostrar Rango".</li>
+        <li><strong>Ver Todo de Nuevo:</strong> Para quitar el filtro, presiona "Limpiar Filtro".</li>
+        <li><strong>Exportar a CSV:</strong> Presiona "Exportar Historial". Se exportará el rango que estés viendo (o todo si no hay filtro).</li>
+        <li><strong>Importar (CSV):</strong> Presiona "Importar (CSV)" y selecciona tu archivo. <strong>Importante:</strong> El archivo debe tener exactamente el mismo formato que el de exportación: 3 columnas con las cabeceras `Fecha y Hora`, `Nivel (mg/dL)`, y `Nivel (mmol/L)`.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div id="description-modal" class="modal">
+    <div class="modal-content">
+      <span id="close-desc-btn" class="close-btn">&times;</span>
+      <h2>Memoria Descriptiva del Artefacto</h2>
+      <h3>1. Introducción y Propósito</h3>
+      <p>Esta aplicación, denominada "Control de Glucosa Pro", es una herramienta digital de salud diseñada como una Single-Page Application (SPA). Su propósito fundamental es ofrecer a los usuarios una solución accesible, privada y eficiente para el registro y monitoreo diario de sus niveles de glucosa en sangre. Fue concebida para empoderar a personas con diabetes o condiciones que requieren seguimiento glucémico, facilitando la autogestión de su salud y la comunicación informada con profesionales médicos.</p>
+      <h3>2. Filosofía de Diseño y Experiencia de Usuario (UX)</h3>
+      <p>El diseño se fundamenta en el "Neumorfismo Suave", una tendencia que busca crear una interfaz táctil y visualmente agradable, donde los elementos parecen emerger del fondo. Esta estética, combinada con una paleta de colores serena, minimiza la carga cognitiva y el estrés visual, creando una experiencia de usuario calmada y enfocada.</p>
+      <h3>3. Arquitectura Tecnológica</h3>
+      <p>El artefacto está construido sobre un stack de tecnologías frontend puras, priorizando la ligereza, velocidad y compatibilidad universal sin dependencias de frameworks pesados.</p>
+      <ul>
+        <li><strong>HTML5:</strong> Utilizado para la estructuración semántica del contenido, asegurando la accesibilidad y la correcta interpretación por parte de los navegadores.</li>
+        <li><strong>CSS3:</strong> Responsable de toda la presentación visual. Se emplean técnicas modernas como Flexbox para el layout, variables CSS (Custom Properties) para un temizado consistente y un manejo avanzado de `box-shadow` para lograr el efecto Neumórfico.</li>
+        <li><strong>JavaScript (Vanilla JS):</strong> Es el motor lógico de la aplicación. Gestiona todos los eventos, la manipulación del DOM, la lógica de negocio (cálculos, filtros) y la interacción con el almacenamiento local. La decisión de usar JavaScript puro (Vanilla) garantiza un rendimiento óptimo y un tamaño de archivo mínimo.</li>
+        <li><strong>Chart.js:</strong> Una librería externa especializada y ligera, integrada para la renderización de la gráfica de líneas, permitiendo una visualización de datos dinámica e interactiva.</li>
+        <li><strong>Almacenamiento Local (Local Storage):</strong> Toda la información del usuario se persiste exclusivamente en el almacenamiento local del navegador del dispositivo. Esta decisión arquitectónica es clave para garantizar la privacidad y seguridad del usuario, ya que ningún dato sensible viaja a través de la red ni se almacena en servidores externos.</li>
+      </ul>
+      <h3>4. Detalle de Funcionalidades</h3>
+      <ul>
+        <li><strong>Módulo de Entrada de Datos:</strong> Permite el registro de valores glucémicos en mg/dL, con validación para asegurar la integridad de los datos.</li>
+        <li><strong>Módulo de Gestión de Registros:</strong> Incluye la capacidad de deshacer la última entrada, ofreciendo una capa de tolerancia a errores para el usuario.</li>
+        <li><strong>Módulo de Análisis y Filtrado:</strong> Una potente herramienta que permite al usuario acotar el conjunto de datos a un rango de fechas específico, afectando dinámicamente tanto a la lista de historial como a la gráfica visual.</li>
+        <li><strong>Módulo de Visualización de Datos:</strong> Presenta la información en dos formatos complementarios: una lista cronológica detallada (con valores en mg/dL y mmol/L) y una gráfica de líneas interactiva que revela tendencias y patrones a lo largo del tiempo.</li>
+        <li><strong>Módulo de Exportación:</strong> Permite al usuario generar un archivo en formato CSV (Comma-Separated Values), un estándar universal compatible con hojas de cálculo como Excel o Google Sheets. Esta funcionalidad es inteligente y respeta el filtro de fechas activo, permitiendo exportaciones de datos tanto completas como parciales.</li>
+        <li><strong>Módulo de Importación:</strong> Acepta un archivo CSV (con el mismo formato de exportación) y fusiona los registros con los datos existentes en el almacenamiento local, actualizando la aplicación de inmediato.</li>
+      </ul>
+      <h3>5. Privacidad y Seguridad</h3>
+      <p>La privacidad es un pilar no negociable de este artefacto. Al operar de forma 100% local en el cliente (navegador), se elimina el riesgo de brechas de datos en servidores de terceros. El usuario tiene control absoluto y físico sobre su información, que nunca abandona su propio dispositivo.</p>
+    </div>
+  </div>
+
+  <div id="stats-modal" class="modal">
+    <div class="modal-content">
+      <span id="close-stats-btn" class="close-btn">&times;</span>
+      <h2>Estadísticas de Registros</h2>
+      <p>Análisis sobre <strong>todos</strong> los registros guardados:</p>
+      <div id="stats-content" style="margin-top: 20px;">
+        </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    let glucoseChart = null;
+    const glucoseInput = document.getElementById('glucose');
+    const saveBtn = document.getElementById('save-btn');
+    const undoBtn = document.getElementById('undo-btn');
+    const exportBtn = document.getElementById('export-btn');
+    const descriptionBtn = document.getElementById('description-btn');
+    const statusMessage = document.getElementById('status-message');
+    const historyDiv = document.getElementById('history');
+    const dateFromInput = document.getElementById('date-from');
+    const dateToInput = document.getElementById('date-to');
+    const filterBtn = document.getElementById('filter-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const helpBtn = document.getElementById('help-btn');
+    const helpModal = document.getElementById('help-modal');
+    const closeHelpBtn = document.getElementById('close-help-btn');
+    const descriptionModal = document.getElementById('description-modal');
+    const closeDescBtn = document.getElementById('close-desc-btn');
+    const statsBtn = document.getElementById('stats-btn');
+    const statsModal = document.getElementById('stats-modal');
+    const closeStatsBtn = document.getElementById('close-stats-btn');
+
+    // --- NUEVOS ELEMENTOS DEL DOM PARA IMPORTAR ---
+    const importBtn = document.getElementById('import-btn'); // Es la <label>
+    const csvFileInput = document.getElementById('csv-file-input');
+
+    const MGDL_TO_MMOLL = 0.0555;
+    const RANGES = {
+      normal: { min: 70, max: 130, color: 'green', message: '✅ Nivel óptimo. ¡Excelente trabajo!' },
+      elevated: { min: 131, max: 180, color: 'yellow', message: '⚠️ Nivel elevado. Considera tus próximos pasos.' },
+      critical: { color: 'red', message: '❌ Nivel crítico. Contacta a tu médico.' }
+    };
+
+    // --- EVENT LISTENERS ---
+    document.addEventListener('DOMContentLoaded', () => { updateDisplay(); });
+    saveBtn.addEventListener('click', saveNewRecord);
+    undoBtn.addEventListener('click', deleteLastRecord);
+    filterBtn.addEventListener('click', () => updateDisplay());
+    resetBtn.addEventListener('click', () => {
+      dateFromInput.value = '';
+      dateToInput.value = '';
+      updateDisplay();
+    });
+    exportBtn.addEventListener('click', exportToCSV);
+    helpBtn.addEventListener('click', () => { helpModal.style.display = 'flex'; });
+    closeHelpBtn.addEventListener('click', () => { helpModal.style.display = 'none'; });
+    descriptionBtn.addEventListener('click', () => { descriptionModal.style.display = 'flex'; });
+    closeDescBtn.addEventListener('click', () => { descriptionModal.style.display = 'none'; });
+    statsBtn.addEventListener('click', showStatistics);
+    closeStatsBtn.addEventListener('click', () => { statsModal.style.display = 'none'; });
+
+    // --- NUEVO EVENT LISTENER PARA IMPORTAR ---
+    csvFileInput.addEventListener('change', importFromCSV);
+
+    window.addEventListener('click', (event) => {
+      if (event.target == helpModal) helpModal.style.display = 'none';
+      if (event.target == descriptionModal) descriptionModal.style.display = 'none';
+      if (event.target == statsModal) statsModal.style.display = 'none';
+    });
+
+    function saveNewRecord() {
+      const value = parseFloat(glucoseInput.value);
+      if (isNaN(value) || value <= 0) {
+        alert('Ingresa un valor de glucosa válido.');
+        return;
+      }
+      const now = new Date();
+      const record = {
+        value: value, value_mmol: +(value * MGDL_TO_MMOLL).toFixed(2),
+        timestamp: now.toISOString(),
+        readableDate: now.toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+      };
+      const records = getRecords();
+      records.push(record);
+      saveRecords(records);
+      showStatus(value);
+      glucoseInput.value = '';
+      updateDisplay();
+    }
+
+    function deleteLastRecord() {
+      if (!confirm('¿Seguro que quieres borrar el último registro? Esta acción no se puede deshacer.')) return;
+      const records = getRecords();
+      if (records.length > 0) {
+        records.pop();
+        saveRecords(records);
+        updateDisplay();
+        alert('Último registro eliminado.');
+      } else {
+        alert('No hay registros para borrar.');
+      }
+    }
+    
+    function getRecords() {
+      const data = localStorage.getItem('glucoseRecords');
+      return data ? JSON.parse(data) : [];
+    }
+
+    function saveRecords(records) {
+      // Guarda los registros SIEMPRE ordenados por fecha
+      localStorage.setItem('glucoseRecords', JSON.stringify(records.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))));
+    }
+
+    function updateDisplay() {
+      const allRecords = getRecords();
+      const filteredRecords = getFilteredRecords(allRecords);
+      loadHistory(filteredRecords);
+      renderChart(filteredRecords);
+    }
+    
+    function getFilteredRecords(records) {
+        const fromDate = dateFromInput.value;
+        const toDate = dateToInput.value;
+        if (!fromDate && !toDate) return records;
+        const startDate = fromDate ? new Date(fromDate) : null;
+        if(startDate) startDate.setHours(0, 0, 0, 0);
+        const endDate = toDate ? new Date(toDate) : null;
+        if(endDate) endDate.setHours(23, 59, 59, 999);
+        return records.filter(record => {
+            const recordDate = new Date(record.timestamp);
+            if (startDate && recordDate < startDate) return false;
+            if (endDate && recordDate > endDate) return false;
+            return true;
+        });
+    }
+
+    function loadHistory(records) {
+      // Muestra los más recientes primero
+      const displayRecords = records.slice().reverse().slice(0, 50);
+      historyDiv.innerHTML = '';
+      if (displayRecords.length === 0) {
+        historyDiv.innerHTML = '<p style="text-align:center; color: var(--text-light);">No hay registros para mostrar.</p>';
+        return;
+      }
+      displayRecords.forEach(record => {
+        const colorClass = getColorClass(record.value);
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        div.innerHTML = `
+          <div class="history-info"><span class="history-date">${record.readableDate}</span></div>
+          <div class="history-values">
+            <span class="history-value-mgdl ${colorClass}">${record.value} mg/dL</span>
+            <div class="history-value-mmol">${record.value_mmol} mmol/L</div>
+          </div>
+        `;
+        historyDiv.appendChild(div);
+      });
+    }
+
+    // --- PLUGIN PERSONALIZADO PARA EL FONDO DE LA GRÁFICA ---
+    const backgroundRegionsPlugin = {
+      id: 'backgroundRegions',
+      beforeDraw: (chart) => {
+        const { ctx, chartArea: { top, bottom, left, right }, scales: { y } } = chart;
+        
+        ctx.save();
+        
+        // Colores definidos en :root en el CSS (MODIFICADOS A INTENSOS)
+        const greenColor = getComputedStyle(document.documentElement).getPropertyValue('--chart-bg-green').trim();
+        const yellowColor = getComputedStyle(document.documentElement).getPropertyValue('--chart-bg-yellow').trim();
+        const redColor = getComputedStyle(document.documentElement).getPropertyValue('--chart-bg-red').trim();
+
+        // 1. Rango Óptimo (70 - 130 mg/dL) - Color Verde
+        const topY_green = y.getPixelForValue(RANGES.normal.max); // 130
+        const bottomY_green = y.getPixelForValue(RANGES.normal.min); // 70
+        ctx.fillStyle = greenColor;
+        // Dibujar solo si los valores están dentro del área visible
+        if (bottomY_green < top) { 
+             ctx.fillRect(left, top, right - left, bottomY_green - top); 
+        } else {
+             ctx.fillRect(left, topY_green, right - left, bottomY_green - topY_green);
+        }
+
+        // 2. Rango Elevado (131 - 180 mg/dL) - Color Amarillo/Naranja
+        const topY_yellow = y.getPixelForValue(RANGES.elevated.max); // 180
+        const bottomY_yellow = y.getPixelForValue(RANGES.elevated.min); // 131
+        ctx.fillStyle = yellowColor;
+        ctx.fillRect(left, topY_yellow, right - left, bottomY_yellow - topY_yellow);
+
+        // 3. Rango Crítico Superior (> 180 mg/dL) - Color Rojo
+        const lineY_critical_upper = y.getPixelForValue(RANGES.elevated.max); // 180
+        ctx.fillStyle = redColor;
+        ctx.fillRect(left, top, right - left, lineY_critical_upper - top);
+
+        // 4. Rango Crítico Inferior (< 70 mg/dL) - Color Rojo
+        const lineY_critical_lower = y.getPixelForValue(RANGES.normal.min); // 70
+        ctx.fillStyle = redColor;
+        ctx.fillRect(left, lineY_critical_lower, right - left, bottom - lineY_critical_lower);
+
+        ctx.restore();
+      }
+    };
+    
+    function renderChart(records) {
+      const ctx = document.getElementById('glucoseChart').getContext('2d');
+      if (glucoseChart) glucoseChart.destroy();
+      if (records.length === 0) {
+          ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+          return;
+      }
+      const labels = records.map(r => new Date(r.timestamp).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }));
+      const data = records.map(r => r.value);
+      
+      // --- ELIMINADO: Ya no se necesita el gradiente para el fondo de la línea ---
+      // const gradient = ctx.createLinearGradient(0, 0, 0, 200);
+      // gradient.addColorStop(0, 'rgba(74, 144, 226, 0.6)');
+      // gradient.addColorStop(1, 'rgba(74, 144, 226, 0.1)');
+      
+      // Determinar el valor máximo y mínimo para la escala Y
+      const maxVal = Math.max(...data);
+      const minVal = Math.min(...data);
+      let yMax = Math.max(maxVal + 20, RANGES.elevated.max + 10);
+      let yMin = Math.min(minVal - 20, RANGES.normal.min - 10);
+      yMin = Math.max(0, yMin); // Aseguramos que el mínimo no sea negativo
+
+      glucoseChart = new Chart(ctx, {
+        type: 'line', 
+        data: { 
+            labels: labels, 
+            datasets: [{
+                data: data, 
+                backgroundColor: 'rgba(0,0,0,0)', // MODIFICADO: Elimina el relleno (fill)
+                borderColor: 'rgba(74, 144, 226, 1)',
+                borderWidth: 3, 
+                pointBackgroundColor: '#fff', 
+                pointBorderColor: 'rgba(74, 144, 226, 1)',
+                pointBorderWidth: 2, 
+                pointRadius: 5, 
+                fill: false, // MODIFICADO: Desactiva el relleno bajo la línea
+                tension: 0.4
+            }]
+        },
+        options: { 
+            responsive: true, 
+            maintainAspectRatio: false,
+            scales: { 
+                y: { 
+                    beginAtZero: false, 
+                    grid: { color: '#d1d9e6' },
+                    min: yMin, 
+                    max: yMax 
+                }, 
+                x: { 
+                    grid: { display: false } 
+                } 
+            },
+            plugins: { 
+                legend: { display: false } 
+            }
+        },
+        // --- APLICACIÓN DEL PLUGIN DE FONDO ---
+        plugins: [backgroundRegionsPlugin]
+      });
+    }
+
+    function exportToCSV() {
+      const allRecords = getRecords();
+      const recordsToExport = getFilteredRecords(allRecords);
+      if (recordsToExport.length === 0) {
+        alert('No hay datos en el rango seleccionado para exportar.');
+        return;
+      }
+      const formatDateForCSV = (isoString) => {
+          const d = new Date(isoString);
+          const pad = (num) => num.toString().padStart(2, '0');
+          const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+          const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+          return `${date} ${time}`;
+      };
+
+      let csvContent = 'Fecha y Hora,Nivel (mg/dL),Nivel (mmol/L)\n';
+      csvContent += recordsToExport.map(r => {
+        const formattedDate = formatDateForCSV(r.timestamp);
+        return `"${formattedDate}",${r.value},${r.value_mmol}`;
+      }).join('\n');
+      
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.setAttribute('href', url);
+      a.setAttribute('download', 'historial_glucosa.csv');
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+    
+    function showStatus(value) {
+      let status;
+      if (value >= RANGES.normal.min && value <= RANGES.normal.max) status = RANGES.normal;
+      else if (value >= RANGES.elevated.min && value <= RANGES.elevated.max) status = RANGES.elevated;
+      else status = RANGES.critical;
+      statusMessage.className = `status ${status.color}`;
+      statusMessage.textContent = status.message;
+    }
+
+    function getColorClass(value) {
+      if (value >= 70 && value <= 130) return 'green';
+      if (value >= 131 && value <= 180) return 'yellow';
+      return 'red';
+    }
+
+    function showStatistics() {
+      const records = getRecords();
+      const totalCount = records.length;
+
+      if (totalCount === 0) {
+        alert('Aún no hay registros para mostrar estadísticas.');
+        return;
+      }
+
+      const totalSum = records.reduce((sum, record) => sum + record.value, 0);
+      const averageMgdl = totalSum / totalCount;
+      const estimatedA1c = (averageMgdl + 46.7) / 28.7;
+
+      let normalCount = 0;
+      let elevatedCount = 0;
+      let criticalCount = 0;
+
+      records.forEach(record => {
+        const value = record.value;
+        if (value >= RANGES.normal.min && value <= RANGES.normal.max) {
+          normalCount++;
+        } else if (value >= RANGES.elevated.min && value <= RANGES.elevated.max) {
+          elevatedCount++;
+        } else {
+          criticalCount++;
+        }
+      });
+
+      const normalPercent = ((normalCount / totalCount) * 100).toFixed(1);
+      const elevatedPercent = ((elevatedCount / totalCount) * 100).toFixed(1);
+      const criticalPercent = ((criticalCount / totalCount) * 100).toFixed(1);
+
+      const contentDiv = document.getElementById('stats-content');
+      
+      contentDiv.innerHTML = `
+        <div class="stat-item">
+          <h3>Promedio y $A1c$ Estimada</h3>
+          <p>
+            <span class="history-value-mgdl" style="color: var(--primary-color);">${averageMgdl.toFixed(1)} mg/dL</span>
+            (Promedio de lecturas)
+          </p>
+          <p style="margin-top: 10px;">
+            <span class="history-value-mgdl" style="color: var(--primary-color);">${estimatedA1c.toFixed(1)}%</span>
+            (Hemoglobina Glucosilada Estimada)
+          </p>
+        </div>
+
+        <div class="stat-item">
+          <h3>Óptimo (${RANGES.normal.min}-${RANGES.normal.max} mg/dL)</h3>
+          <p>
+            <span class="history-value-mgdl green">${normalPercent}%</span>
+            (${normalCount} de ${totalCount} lecturas)
+          </p>
+        </div>
+        <div class="stat-item">
+          <h3>Elevado (${RANGES.elevated.min}-${RANGES.elevated.max} mg/dL)</h3>
+          <p>
+            <span class="history-value-mgdl yellow">${elevatedPercent}%</span>
+            (${elevatedCount} de ${totalCount} lecturas)
+          </p>
+        </div>
+        <div class="stat-item">
+          <h3>Crítico (< ${RANGES.normal.min} o > ${RANGES.elevated.max} mg/dL)</h3>
+          <p>
+            <span class="history-value-mgdl red">${criticalPercent}%</span>
+            (${criticalCount} de ${totalCount} lecturas)
+          </p>
+        </div>
+      `;
+
+      statsModal.style.display = 'flex';
+    }
+    
+    // --- FUNCIÓN PARA IMPORTAR CSV (Sin cambios) ---
+    function importFromCSV(event) {
+        const file = event.target.files[0];
+        if (!file) {
+            return; // No se seleccionó archivo
+        }
+        
+        if (file.type && file.type !== "text/csv" && file.type !== "application/vnd.ms-excel") {
+            alert("Por favor, selecciona un archivo .csv válido.");
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const content = e.target.result;
+            parseCSVAndMerge(content);
+        };
+        reader.onerror = () => {
+            alert("Error al leer el archivo.");
+        };
+        reader.readAsText(file);
+
+        // Resetea el input para poder cargar el mismo archivo de nuevo si se desea
+        event.target.value = null;
+    }
+
+    // --- FUNCIÓN PARA PROCESAR EL CSV (Sin cambios) ---
+    function parseCSVAndMerge(csvContent) {
+        const existingRecords = getRecords();
+        let newRecords = [];
+        let skippedCount = 0;
+
+        // Usa una expresión regular para manejar saltos de línea de Windows (\r\n) y Unix (\n)
+        const lines = csvContent.split(/\r?\n/);
+
+        // Itera desde la línea 1 (omite cabecera)
+        for (let i = 1; i < lines.length; i++) {
+            const line = lines[i].trim();
+            if (line === "") continue;
+
+            // Divide por comas, pero ignora comas dentro de comillas (aunque no debería haber)
+            const parts = line.split(',');
+            
+            if (parts.length < 2) {
+                skippedCount++;
+                continue;
+            }
+
+            try {
+                // Asume formato: "YYYY-MM-DD HH:MM", valor-mgdl, valor-mmol
+                const dateString = parts[0].replace(/"/g, '').trim(); // Limpia comillas y espacios
+                const value = parseFloat(parts[1].trim());
+                
+                const timestamp = new Date(dateString);
+
+                // Validación de datos
+                if (isNaN(value) || value <= 0 || isNaN(timestamp.getTime())) {
+                    skippedCount++;
+                    continue;
+                }
+
+                const newRecord = {
+                    value: value,
+                    value_mmol: +(value * MGDL_TO_MMOLL).toFixed(2),
+                    timestamp: timestamp.toISOString(),
+                    readableDate: timestamp.toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+                };
+                newRecords.push(newRecord);
+
+            } catch (error) {
+                skippedCount++;
+                console.warn("Línea omitida por error de formato:", line, error);
+            }
+        }
+
+        if (newRecords.length > 0) {
+            // Fusiona los registros existentes con los nuevos
+            const mergedRecords = [...existingRecords, ...newRecords];
+            saveRecords(mergedRecords); // La función saveRecords se encarga de ordenar
+            updateDisplay();
+            alert(`Importación completa: ${newRecords.length} registros nuevos añadidos. ${skippedCount} líneas omitidas por formato incorrecto.`);
+        } else if (skippedCount > 0) {
+            alert(`No se importaron registros. ${skippedCount} líneas tenían un formato incorrecto.`);
+        } else {
+            alert("No se encontraron nuevos registros para importar en el archivo.");
+        }
+    }
+
+  </script>
+</body>
+</html>
